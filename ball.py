@@ -1,0 +1,69 @@
+from constants import GRAVITY
+import pygame
+class Ball:
+    def __init__(self, x, y, vx, vy, radius, restitution, colour):
+        self.x = x
+        self.y = y
+        self.vx = vx
+        self.vy = vy
+        self.radius = radius
+        self.restitution = restitution
+        self.colour = colour
+        self.mass = self.radius**2 / 100
+
+    def update(self, dt):
+        self.vy = self.vy + GRAVITY * dt
+        self.y = self.y + self.vy * dt
+        self.x += self.vx * dt
+    def handle_collisions(self, width ,height):
+        if self.y + self.radius >= height:
+            self.y = height - self.radius
+            self.vy = - self.vy * self.restitution
+        elif self.y - self.radius <= 0:
+            self.y = self.radius
+            self.vy = - self.vy * self.restitution
+        if self.x + self.radius >= width:
+            self.x = width - self.radius
+            self.vx = -self.vx * self.restitution
+        elif self.x - self.radius <= 0:
+            self.x = self.radius
+            self.vx = -self.vx * self.restitution
+    def draw(self, screen):
+        pygame.draw.circle(screen, self.colour, (self.x, self.y), self.radius)
+    def is_colliding(self, other):
+        distance_squared = (self.x-other.x)**2 + (self.y - other.y)**2
+        radius_sum = self.radius + other.radius
+        return distance_squared <= radius_sum**2
+    def get_collision_geometry(self, other):
+        dx = self.x - other.x
+        dy = self.y - other.y
+        distance = (dx ** 2 + dy ** 2) ** 0.5
+        if distance == 0:
+            unit_x = 1
+            unit_y = 0
+        else:
+            unit_x = dx / distance
+            unit_y = dy / distance
+        return [distance, unit_x, unit_y]
+    def resolve_overlap(self, other):
+        pos = self.get_collision_geometry(other)
+        radius_sum = self.radius + other.radius
+        deep = radius_sum - pos[0]
+        k = self.mass/other.mass
+        self.x += deep*pos[1]/(k+1)
+        self.y += deep*pos[2]/(k+1)
+        other.x -= deep*pos[1]*k/(k+1)
+        other.y -= deep*pos[2]*k/(k+1)
+    def resolve_velocity(self,other):
+        pos = self.get_collision_geometry(other)
+        rvx = self.vx - other.vx
+        rvy = self.vy - other.vy
+        vn = rvx*pos[1] + rvy*pos[2]
+        if vn >= 0:
+            return
+
+        I = -((1 + min(self.restitution, other.restitution)) * vn)/((1/self.mass) + (1/other.mass))
+        self.vx += I*pos[1]/self.mass
+        self.vy += I*pos[2]/self.mass
+        other.vx -= I*pos[1]/other.mass
+        other.vy -= I*pos[2]/other.mass

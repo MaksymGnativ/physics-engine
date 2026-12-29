@@ -1,0 +1,4 @@
+WIDTH = 1000
+HEIGHT = 700
+GRAVITY = 980
+dt = 0
