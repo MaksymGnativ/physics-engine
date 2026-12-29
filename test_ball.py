@@ -1,3 +1,5 @@
+from pygame.examples.moveit import HEIGHT, WIDTH
+
 from ball import Ball
 
 def test_mass():
@@ -24,3 +26,44 @@ def test_elastic_collision():
     assert ball2.vx == 50
     assert ball1.vy == 0
     assert ball2.vy == 0
+def test_resolve_overlap():
+    ball1 = Ball(100, 100, 50, 0, 20, 1, (255, 0, 0))
+    ball2 = Ball(130, 100, 30, 0, 20, 1, (255, 0, 0))
+    ball1.resolve_overlap(ball2)
+    distance, unit_x, unit_y = ball1.get_collision_geometry(ball2)
+    assert distance == ball1.radius + ball2.radius
+def test_weighted_overlap():
+    ball1 = Ball(100, 100, 50, 0, 30, 1, (255, 0, 0))
+    ball2 = Ball(140, 100, 30, 0, 20, 1, (255, 0, 0))
+    initial_x1 = ball1.x
+    initial_x2 = ball2.x
+    ball1.resolve_overlap(ball2)
+    x1 = ball1.x
+    x2 = ball2.x
+    assert abs(x1 - initial_x1) < abs(x2 - initial_x2)
+def test_momentum_conservation():
+    ball1 = Ball(100, 100, 50, 0, 25, 1, (255, 0, 0))
+    ball2 = Ball(130, 100, 30, 0, 20, 1, (255, 0, 0))
+    initial_vx1 = ball1.vx
+    initial_vx2 = ball2.vx
+    ball1.resolve_velocity(ball2)
+    vx1 = ball1.vx
+    vx2 = ball2.vx
+    assert(ball1.mass*initial_vx1 + ball2.mass*initial_vx2 == ball1.mass*vx1 + ball2.mass*vx2)
+def test_separating_balls():
+    ball1 = Ball(100, 100, -50, 0, 20, 1, (255, 0, 0))
+    ball2 = Ball(130, 100, 50, 0, 20, 1, (255, 0, 0))
+    initial_vx1 = ball1.vx
+    initial_vx2 = ball2.vx
+    ball1.resolve_velocity(ball2)
+    assert(initial_vx1 == ball1.vx)
+    assert(initial_vx2 == ball2.vx)
+def test_wall_bounce():
+    ball = Ball(100, HEIGHT, 0, 50, 20, 1, (255, 0, 0))
+    ball.handle_collisions(WIDTH, HEIGHT)
+    assert ball.vy < 0
+def test_wall_separation():
+    ball = Ball(100, HEIGHT, 0, -50, 20, 1, (255, 0, 0))
+    ball.handle_collisions(WIDTH, HEIGHT)
+    assert ball.y == HEIGHT - ball.radius
+    assert ball.vy == -50

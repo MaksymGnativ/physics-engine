@@ -1,4 +1,4 @@
-from constants import GRAVITY
+from constants import GRAVITY, BOUNCE_THRESHOLD
 import pygame
 class Ball:
     def __init__(self, x, y, vx, vy, radius, restitution, colour):
@@ -18,16 +18,23 @@ class Ball:
     def handle_collisions(self, width ,height):
         if self.y + self.radius >= height:
             self.y = height - self.radius
-            self.vy = - self.vy * self.restitution
+            if self.vy > BOUNCE_THRESHOLD:
+                self.vy = - self.vy * self.restitution
+            elif 0 < self.vy < BOUNCE_THRESHOLD:
+                self.vy = 0
         elif self.y - self.radius <= 0:
             self.y = self.radius
-            self.vy = - self.vy * self.restitution
+            if self.vy < 0:
+                self.vy = - self.vy * self.restitution
         if self.x + self.radius >= width:
             self.x = width - self.radius
-            self.vx = -self.vx * self.restitution
+            if self.vx > 0:
+                self.vx = -self.vx * self.restitution
         elif self.x - self.radius <= 0:
             self.x = self.radius
-            self.vx = -self.vx * self.restitution
+            if self.vx < 0:
+                self.vx = -self.vx * self.restitution
+
     def draw(self, screen):
         pygame.draw.circle(screen, self.colour, (self.x, self.y), self.radius)
     def is_colliding(self, other):
