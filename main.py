@@ -38,6 +38,22 @@ class Ball:
         distance_squared = (self.x-other.x)**2 + (self.y - other.y)**2
         radius_sum = self.radius + other.radius
         return distance_squared <= radius_sum**2
+    def resolve_overlap(self, other):
+        dx = self.x - other.x
+        dy = self.y - other.y
+        distance = (dx ** 2 + dy ** 2)**0.5
+        if distance == 0:
+            unit_x = 1
+            unit_y = 0
+        else:
+            unit_x = dx / distance
+            unit_y = dy / distance
+        radius_sum = self.radius + other.radius
+        deep = (radius_sum - distance)/2
+        self.x += deep*unit_x
+        self.y += deep*unit_y
+        other.x -= deep*unit_x
+        other.y -= deep*unit_y
 
 
 
@@ -82,11 +98,13 @@ while running:
     for ball in balls:
         ball.update(dt)
         ball.handle_collisions(WIDTH, HEIGHT)
-        ball.draw(SCREEN)
+
     for i in range(len(balls)):
         for j in range(i + 1, len(balls)):
             if balls[i].is_colliding(balls[j]):
-                print("collision detected")
+                balls[i].resolve_overlap(balls[j])
+    for ball in balls:
+        ball.draw(SCREEN)
     pygame.display.flip()
 
     dt = clock.tick(144)/1000
