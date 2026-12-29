@@ -1,3 +1,5 @@
+from sys import base_exec_prefix
+
 from pygame.examples.moveit import HEIGHT, WIDTH
 
 from ball import Ball
@@ -67,3 +69,7 @@ def test_wall_separation():
     ball.handle_collisions(WIDTH, HEIGHT)
     assert ball.y == HEIGHT - ball.radius
     assert ball.vy == -50
+def test_resting_ball():
+    ball = Ball(100, HEIGHT, 0, 10, 20, 1, (255, 0, 0))
+    ball.handle_collisions(WIDTH, HEIGHT)
+    assert ball.vx == 0

@@ -18,7 +18,7 @@ class Ball:
     def handle_collisions(self, width ,height):
         if self.y + self.radius >= height:
             self.y = height - self.radius
-            if self.vy > BOUNCE_THRESHOLD:
+            if self.vy >= BOUNCE_THRESHOLD:
                 self.vy = - self.vy * self.restitution
             elif 0 < self.vy < BOUNCE_THRESHOLD:
                 self.vy = 0
