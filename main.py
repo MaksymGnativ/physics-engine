@@ -14,6 +14,7 @@ class Ball:
         self.radius = radius
         self.restitution = restitution
         self.colour = colour
+        self.mass = self.radius**2 / 100
 
     def update(self, dt):
         self.vy = self.vy + GRAVITY * dt
@@ -49,13 +50,33 @@ class Ball:
             unit_x = dx / distance
             unit_y = dy / distance
         radius_sum = self.radius + other.radius
-        deep = (radius_sum - distance)/2
-        self.x += deep*unit_x
-        self.y += deep*unit_y
-        other.x -= deep*unit_x
-        other.y -= deep*unit_y
+        deep = radius_sum - distance
+        k = self.mass/other.mass
+        self.x += deep*unit_x/(k+1)
+        self.y += deep*unit_y/(k+1)
+        other.x -= deep*unit_x*k/(k+1)
+        other.y -= deep*unit_y*k/(k+1)
+    def resolve_velocity(self,other):
+        dx = self.x - other.x
+        dy = self.y - other.y
+        distance = (dx ** 2 + dy ** 2) ** 0.5
+        if distance == 0:
+            unit_x = 1
+            unit_y = 0
+        else:
+            unit_x = dx / distance
+            unit_y = dy / distance
+        rvx = self.vx - other.vx
+        rvy = self.vy - other.vy
+        vn = rvx*unit_x + rvy*unit_y
+        if vn >= 0:
+            return
 
-
+        I = -((1 + min(self.restitution, other.restitution)) * vn)/((1/self.mass) + (1/other.mass))
+        self.vx += I*unit_x/self.mass
+        self.vy += I*unit_y/self.mass
+        other.vx -= I*unit_x/other.mass
+        other.vy -= I*unit_y/other.mass
 
 ball1 = Ball(100, 100, 0, 0, 30, 0.8, (0, 128, 0))
 ball2 = Ball(200, 200, 0, 0, 20, 0.6, (255, 0, 0))
@@ -103,6 +124,7 @@ while running:
         for j in range(i + 1, len(balls)):
             if balls[i].is_colliding(balls[j]):
                 balls[i].resolve_overlap(balls[j])
+                balls[i].resolve_velocity(balls[j])
     for ball in balls:
         ball.draw(SCREEN)
     pygame.display.flip()
