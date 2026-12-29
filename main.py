@@ -2,8 +2,8 @@ import pygame, random
 pygame.init()
 WIDTH = 1000
 HEIGHT = 700
-GRAVITY = 0.2
-DT = 1
+GRAVITY = 980
+dt = 0
 
 class Ball:
     def __init__(self, x, y, vx, vy, radius, restitution, colour):
@@ -34,30 +34,30 @@ class Ball:
             self.vx = -self.vx * self.restitution
     def draw(self, screen):
         pygame.draw.circle(screen, self.colour, (self.x, self.y), self.radius)
+    def is_colliding(self, other):
+        distance_squared = (self.x-other.x)**2 + (self.y - other.y)**2
+        radius_sum = self.radius + other.radius
+        return distance_squared <= radius_sum**2
+
 
 
 ball1 = Ball(100, 100, 0, 0, 30, 0.8, (0, 128, 0))
 ball2 = Ball(200, 200, 0, 0, 20, 0.6, (255, 0, 0))
 ball3 = Ball(300,300,0,0, 40, 0.8, (0, 255, 0))
 ball4 = Ball(400,400,0,0, 10, 0.8, (0, 0, 255))
-ball5 = Ball(500,500,10,0, 30, 0.8, (0, 255, 255))
-
-
+ball5 = Ball(500,500,0,0, 30, 0.8, (0, 255, 255))
 
 balls = [ball1, ball2, ball3, ball4 ,ball5]
+
 SCREEN = pygame.display.set_mode((WIDTH, HEIGHT))
 pygame.display.set_caption("2D Physics Engine")
+
 clock = pygame.time.Clock()
 running = True
 
 while running:
 
     SCREEN.fill((20, 20, 30))
-
-    for ball in balls:
-        ball.update(DT)
-        ball.handle_collisions(WIDTH, HEIGHT)
-        ball.draw(SCREEN)
 
     for event in pygame.event.get():
         if event.type == pygame.QUIT:
@@ -66,7 +66,7 @@ while running:
             pos = event.pos
 
             radius = random.randint(10, 30)
-            vx = random.randint(-5, 5)
+            vx = random.randint(-300, 300)
             colour = (
                 random.randint(0, 255),
                 random.randint(0, 255),
@@ -77,9 +77,17 @@ while running:
             balls.append(ball)
         if event.type == pygame.KEYDOWN:
             if event.key == pygame.K_c:
-                balls = []
+                balls.clear()
 
+    for ball in balls:
+        ball.update(dt)
+        ball.handle_collisions(WIDTH, HEIGHT)
+        ball.draw(SCREEN)
+    for i in range(len(balls)):
+        for j in range(i + 1, len(balls)):
+            if balls[i].is_colliding(balls[j]):
+                print("collision detected")
     pygame.display.flip()
 
-    clock.tick(60)
+    dt = clock.tick(144)/1000
 pygame.quit()
