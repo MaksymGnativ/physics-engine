@@ -44,7 +44,7 @@ class Ball:
         else:
             unit_x = dx / distance
             unit_y = dy / distance
-        return [distance, unit_x, unit_y]
+        return distance, unit_x, unit_y
     def resolve_overlap(self, other):
         distance, unit_x, unit_y = self.get_collision_geometry(other)
         radius_sum = self.radius + other.radius

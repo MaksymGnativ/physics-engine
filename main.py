@@ -1,6 +1,6 @@
 import pygame, random
 pygame.init()
-from constants import WIDTH, HEIGHT, GRAVITY
+from constants import WIDTH, HEIGHT
 from ball import Ball
 
 dt = 0
