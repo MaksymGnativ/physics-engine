@@ -46,24 +46,24 @@ class Ball:
             unit_y = dy / distance
         return [distance, unit_x, unit_y]
     def resolve_overlap(self, other):
-        pos = self.get_collision_geometry(other)
+        distance, unit_x, unit_y = self.get_collision_geometry(other)
         radius_sum = self.radius + other.radius
-        deep = radius_sum - pos[0]
+        deep = radius_sum - distance
         k = self.mass/other.mass
-        self.x += deep*pos[1]/(k+1)
-        self.y += deep*pos[2]/(k+1)
-        other.x -= deep*pos[1]*k/(k+1)
-        other.y -= deep*pos[2]*k/(k+1)
+        self.x += deep*unit_x/(k+1)
+        self.y += deep*unit_y/(k+1)
+        other.x -= deep*unit_x*k/(k+1)
+        other.y -= deep*unit_y*k/(k+1)
     def resolve_velocity(self,other):
-        pos = self.get_collision_geometry(other)
+        distance, unit_x, unit_y = self.get_collision_geometry(other)
         rvx = self.vx - other.vx
         rvy = self.vy - other.vy
-        vn = rvx*pos[1] + rvy*pos[2]
+        vn = rvx*unit_x + rvy*unit_y
         if vn >= 0:
             return
 
         I = -((1 + min(self.restitution, other.restitution)) * vn)/((1/self.mass) + (1/other.mass))
-        self.vx += I*pos[1]/self.mass
-        self.vy += I*pos[2]/self.mass
-        other.vx -= I*pos[1]/other.mass
-        other.vy -= I*pos[2]/other.mass
+        self.vx += I*unit_x/self.mass
+        self.vy += I*unit_y/self.mass
+        other.vx -= I*unit_x/other.mass
+        other.vy -= I*unit_y/other.mass
