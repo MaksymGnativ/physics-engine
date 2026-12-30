@@ -1,4 +1,4 @@
-from constants import GRAVITY, BOUNCE_THRESHOLD
+from constants import BOUNCE_THRESHOLD
 import pygame
 class Ball:
     def __init__(self, x, y, vx, vy, radius, restitution, colour):
@@ -12,9 +12,9 @@ class Ball:
         self.mass = self.radius**2 / 100
         self.is_dragged = False
 
-    def update(self, dt):
+    def update(self, dt, gravity):
         if not self.is_dragged:
-            self.vy = self.vy + GRAVITY * dt
+            self.vy = self.vy + gravity * dt
             self.y = self.y + self.vy * dt
             self.x += self.vx * dt
         elif self.is_dragged:

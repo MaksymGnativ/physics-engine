@@ -1,6 +1,4 @@
-from sys import base_exec_prefix
-
-from pygame.examples.moveit import HEIGHT, WIDTH
+from main import HEIGHT, WIDTH
 
 from ball import Ball
 

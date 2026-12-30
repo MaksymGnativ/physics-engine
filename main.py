@@ -6,7 +6,8 @@ from world import World
 accumulator = 0
 SCREEN = pygame.display.set_mode((WIDTH, HEIGHT))
 pygame.display.set_caption("2D Physics Engine")
-world = World(WIDTH, HEIGHT)
+gravity = 980
+world = World(WIDTH,HEIGHT,gravity)
 
 ball1 = Ball(100, 100, 0, 0, 30, 0.8, (0, 128, 0))
 ball2 = Ball(200, 200, 0, 0, 20, 0.6, (255, 0, 0))
@@ -15,18 +16,21 @@ ball4 = Ball(400,400,0,0, 10, 0.8, (0, 0, 255))
 ball5 = Ball(500,500,0,0, 30, 0.8, (0, 255, 255))
 
 balls = [ball1, ball2, ball3, ball4 ,ball5]
+balls_num = 0
 for ball in balls:
     world.add_ball(ball)
 
 clock = pygame.time.Clock()
 running = True
+font = pygame.font.Font(None,32)
+gravity_boolean = True
 
 selected_ball = None
 offset_x = 0
 offset_y = 0
 mouse_x = None
 mouse_y = None
-
+paused = False
 
 while running:
     frame_dt = clock.tick(FPS) / 1000
@@ -70,6 +74,16 @@ while running:
                 if selected_ball is not None:
                     selected_ball.is_dragged = False
                     selected_ball = None
+            if event.key == pygame.K_SPACE:
+                paused = not paused
+            if event.key == pygame.K_g:
+                gravity_boolean = not gravity_boolean
+
+    if gravity_boolean:
+        world.gravity = 980
+    elif not gravity_boolean:
+        world.gravity = 0
+
     if mouse_x is not None and mouse_y is not None and selected_ball is not None and frame_dt != 0:
         selected_ball.vx = (pygame.mouse.get_pos()[0] - mouse_x)/frame_dt * MOUSE_VELOCITY_MULTIPLIER
         selected_ball.vy = (pygame.mouse.get_pos()[1] - mouse_y)/frame_dt * MOUSE_VELOCITY_MULTIPLIER
@@ -80,11 +94,17 @@ while running:
         selected_ball.y = mouse_y + offset_y
 
     while accumulator >= PHYSICS_DT:
-        world.step(PHYSICS_DT)
+        if not paused:
+            world.step(PHYSICS_DT)
         accumulator -= PHYSICS_DT
 
     SCREEN.fill((20, 20, 30))
+    balls_num = 0
     for ball in world.balls:
+        balls_num += 1
         ball.draw(SCREEN)
+
+    text_surface = font.render(f"FPS:{clock.get_fps():.0f}, amount of balls: {balls_num}", True, (255, 255, 255))
+    SCREEN.blit(text_surface, (10,10))
     pygame.display.flip()
 pygame.quit()
