@@ -10,11 +10,15 @@ class Ball:
         self.restitution = restitution
         self.colour = colour
         self.mass = self.radius**2 / 100
+        self.is_dragged = False
 
     def update(self, dt):
-        self.vy = self.vy + GRAVITY * dt
-        self.y = self.y + self.vy * dt
-        self.x += self.vx * dt
+        if not self.is_dragged:
+            self.vy = self.vy + GRAVITY * dt
+            self.y = self.y + self.vy * dt
+            self.x += self.vx * dt
+        elif self.is_dragged:
+            return
     def handle_collisions(self, width ,height):
         if self.y + self.radius >= height:
             self.y = height - self.radius
@@ -57,10 +61,18 @@ class Ball:
         radius_sum = self.radius + other.radius
         deep = radius_sum - distance
         k = self.mass/other.mass
-        self.x += deep*unit_x/(k+1)
-        self.y += deep*unit_y/(k+1)
-        other.x -= deep*unit_x*k/(k+1)
-        other.y -= deep*unit_y*k/(k+1)
+        if not self.is_dragged and not other.is_dragged:
+            self.x += deep * unit_x / (k + 1)
+            self.y += deep * unit_y / (k + 1)
+            other.x -= deep * unit_x * k / (k + 1)
+            other.y -= deep * unit_y * k / (k + 1)
+        elif self.is_dragged:
+            other.x -= deep*unit_x
+            other.y -= deep*unit_y
+        elif other.is_dragged:
+            self.x += deep * unit_x
+            self.y += deep * unit_y
+
     def resolve_velocity(self,other):
         distance, unit_x, unit_y = self.get_collision_geometry(other)
         rvx = self.vx - other.vx
@@ -68,9 +80,21 @@ class Ball:
         vn = rvx*unit_x + rvy*unit_y
         if vn >= 0:
             return
+        if not self.is_dragged and not other.is_dragged:
+            I = -((1 + min(self.restitution, other.restitution)) * vn) / ((1 / self.mass) + (1 / other.mass))
+            self.vx += I * unit_x / self.mass
+            self.vy += I * unit_y / self.mass
+            other.vx -= I * unit_x / other.mass
+            other.vy -= I * unit_y / other.mass
+        elif self.is_dragged:
+            I = -((1 + min(self.restitution, other.restitution)) * vn) / (1 / other.mass)
+            other.vx -= I * unit_x / other.mass
+            other.vy -= I * unit_y / other.mass
+        elif other.is_dragged:
+            I = -((1 + min(self.restitution, other.restitution)) * vn) / (1 / self.mass)
+            self.vx += I * unit_x / self.mass
+            self.vy += I * unit_y / self.mass
 
-        I = -((1 + min(self.restitution, other.restitution)) * vn)/((1/self.mass) + (1/other.mass))
-        self.vx += I*unit_x/self.mass
-        self.vy += I*unit_y/self.mass
-        other.vx -= I*unit_x/other.mass
-        other.vy -= I*unit_y/other.mass
+    def contains_point(self, x ,y):
+        distance_squared = (self.x-x)**2 + (self.y-y)**2
+        return distance_squared <= self.radius**2

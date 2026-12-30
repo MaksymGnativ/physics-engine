@@ -1,6 +1,6 @@
 import pygame, random
 pygame.init()
-from constants import WIDTH, HEIGHT, PHYSICS_DT
+from constants import *
 from ball import Ball
 from world import World
 accumulator = 0
@@ -17,31 +17,67 @@ ball5 = Ball(500,500,0,0, 30, 0.8, (0, 255, 255))
 balls = [ball1, ball2, ball3, ball4 ,ball5]
 for ball in balls:
     world.add_ball(ball)
+
 clock = pygame.time.Clock()
 running = True
 
+selected_ball = None
+offset_x = 0
+offset_y = 0
+mouse_x = None
+mouse_y = None
+
 
 while running:
-    accumulator += clock.tick(144)/1000
+    frame_dt = clock.tick(FPS) / 1000
+    accumulator += frame_dt
     for event in pygame.event.get():
         if event.type == pygame.QUIT:
             running = False
-        if event.type == pygame.MOUSEBUTTONDOWN:
-            pos = event.pos
+        if event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
+            selected_ball = None
+            mouse_x, mouse_y = event.pos
+            for ball in world.balls:
+                if ball.contains_point(mouse_x,mouse_y):
+                    selected_ball = ball
+                    ball.is_dragged = True
+                    offset_x = selected_ball.x - mouse_x
+                    offset_y = selected_ball.y - mouse_y
+                    break
+            if selected_ball is None:
+                radius = random.randint(10, 30)
+                vx = random.randint(-300, 300)
+                colour = (
+                    random.randint(0, 255),
+                    random.randint(0, 255),
+                    random.randint(0, 255)
+                )
 
-            radius = random.randint(10, 30)
-            vx = random.randint(-300, 300)
-            colour = (
-                random.randint(0, 255),
-                random.randint(0, 255),
-                random.randint(0, 255)
-            )
+                ball = Ball(mouse_x, mouse_y, vx, 0, radius, 0.8, colour)
+                world.add_ball(ball)
 
-            ball = Ball(pos[0], pos[1], vx, 0, radius, 0.8, colour)
-            world.add_ball(ball)
+        if event.type == pygame.MOUSEBUTTONUP and event.button == 1:
+            if selected_ball is not None:
+                selected_ball.is_dragged = False
+                if frame_dt != 0:
+                    selected_ball.vx = (pygame.mouse.get_pos()[0] - mouse_x) / frame_dt * MOUSE_VELOCITY_MULTIPLIER
+                    selected_ball.vy = (pygame.mouse.get_pos()[1] - mouse_y) / frame_dt * MOUSE_VELOCITY_MULTIPLIER
+                selected_ball = None
+
         if event.type == pygame.KEYDOWN:
             if event.key == pygame.K_c:
                 world.clear()
+                if selected_ball is not None:
+                    selected_ball.is_dragged = False
+                    selected_ball = None
+    if mouse_x is not None and mouse_y is not None and selected_ball is not None and frame_dt != 0:
+        selected_ball.vx = (pygame.mouse.get_pos()[0] - mouse_x)/frame_dt * MOUSE_VELOCITY_MULTIPLIER
+        selected_ball.vy = (pygame.mouse.get_pos()[1] - mouse_y)/frame_dt * MOUSE_VELOCITY_MULTIPLIER
+
+    if selected_ball is not None:
+        mouse_x, mouse_y = pygame.mouse.get_pos()
+        selected_ball.x = mouse_x + offset_x
+        selected_ball.y = mouse_y + offset_y
 
     while accumulator >= PHYSICS_DT:
         world.step(PHYSICS_DT)
