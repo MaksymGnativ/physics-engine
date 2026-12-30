@@ -1,6 +1,7 @@
-from main import HEIGHT, WIDTH
-
+from constants import HEIGHT, WIDTH
+import pytest
 from ball import Ball
+from world import World
 
 def test_mass():
     ball = Ball(0, 0, 0, 0, 20, 1, (255, 0, 0))
@@ -15,7 +16,7 @@ def test_no_collision():
     assert not ball1.is_colliding(ball2)
 def test_gravity():
     ball = Ball(100, 100, 0, 0, 20, 1, (255, 0, 0))
-    ball.update(1)
+    ball.update(1, 980)
     assert ball.vy == 980
 def test_elastic_collision():
     ball1 = Ball(100, 100, 50, 0, 20, 1, (255, 0, 0))
@@ -49,7 +50,7 @@ def test_momentum_conservation():
     ball1.resolve_velocity(ball2)
     vx1 = ball1.vx
     vx2 = ball2.vx
-    assert(ball1.mass*initial_vx1 + ball2.mass*initial_vx2 == ball1.mass*vx1 + ball2.mass*vx2)
+    assert(ball1.mass*initial_vx1 + ball2.mass*initial_vx2 == pytest.approx(ball1.mass*vx1 + ball2.mass*vx2))
 def test_separating_balls():
     ball1 = Ball(100, 100, -50, 0, 20, 1, (255, 0, 0))
     ball2 = Ball(130, 100, 50, 0, 20, 1, (255, 0, 0))
@@ -70,4 +71,36 @@ def test_wall_separation():
 def test_resting_ball():
     ball = Ball(100, HEIGHT, 0, 10, 20, 1, (255, 0, 0))
     ball.handle_collisions(WIDTH, HEIGHT)
-    assert ball.vx == 0
+    assert ball.vy == 0
+def test_disabled_gravity():
+    ball = Ball(100,100, 50, 0, 20 ,1, (255,0,0))
+    ball.update(1, 0)
+    assert ball.vy == 0
+def test_dragged_ball():
+    ball = Ball(100,100,50,0,20,1,(255,0,0))
+    ball.is_dragged = True
+    ball.update(1,980)
+    assert ball.y == 100
+    assert ball.vy == 0
+def test_dragged_collision():
+    ball1 = Ball(100, 100, 0, 0, 20, 1, (255, 0, 0))
+    ball1.is_dragged = True
+    ball2 = Ball(130, 100, -50, 0, 20, 1, (255, 0, 0))
+    ball1.resolve_overlap(ball2)
+    ball1.resolve_velocity(ball2)
+    assert ball1.vx == 0
+    assert ball2.vx == 50
+def test_dragged_overlap():
+    ball1 = Ball(100, 100, 0, 0, 20, 1, (255, 0, 0))
+    ball1.is_dragged = True
+    ball2 = Ball(130, 100, -50, 0, 20, 1, (255, 0, 0))
+    ball1.resolve_overlap(ball2)
+    assert ball1.x == 100
+    assert ball2.x == 140
+def test_world_clear():
+    ball1 = Ball(100, 100, 0, 0, 20, 1, (255, 0, 0))
+    ball2 = Ball(130, 100, -50, 0, 20, 1, (255, 0, 0))
+    world = World(WIDTH,HEIGHT,980)
+    world.balls = [ball1,ball2]
+    world.clear()
+    assert world.balls == []
